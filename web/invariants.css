@@ -1,0 +1,63 @@
+.lab { padding-bottom: 2rem; }
+.topnav .current-link { display: grid; }
+.lab-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); gap: 1rem; align-items: start; }
+.lab-card { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: #fff; }
+.lab-input, .lab-empty { padding: clamp(1rem, 3vw, 1.75rem); }
+.lab-card h2, .formula-header h2 { font-size: 1.03rem; margin: 0; }
+.lab-input label { display: block; margin: 1.25rem 0 .45rem; font-size: .85rem; font-weight: 650; }
+.polynomial-input { display: flex; align-items: center; gap: .8rem; border: 1px solid #c0cce4; border-radius: .55rem; padding: .55rem .7rem; }
+.polynomial-input:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #2249d626; }
+.polynomial-input span { font: 600 1rem var(--mono); color: var(--muted); white-space: nowrap; }
+.polynomial-input input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 600 1.25rem var(--mono); outline: none; }
+.polynomial-input:has([aria-invalid="true"]) { border-color: #a3392e; }
+.lab-help, .lab-empty p, .lab-disclosure p { font-size: .86rem; color: var(--muted); }
+.lab-help { margin: .6rem 0 .75rem; }
+.lab-examples { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.lab-examples .button { min-height: 1.95rem; font: .84rem var(--mono); }
+.math-inline { font-family: var(--mono); }
+.loop-sketch { background: #f4f7ff; border-radius: .55rem; margin: 1.4rem 0; padding: .8rem .95rem; font-size: .89rem; color: #35456b; }
+.loop-sketch p { margin: .14rem 0; }
+.lab-submit { justify-content: space-between; width: 100%; }
+.lab-submit span { font-size: 1.2rem; line-height: 1; }
+.lab-error { padding: .65rem .8rem; background: #fff0ed; color: #8c362b; border: 1px solid #efcfc9; border-radius: .5rem; font-size: .85rem; overflow-wrap: anywhere; }
+.lab-proof { display: grid; min-width: 0; gap: .78rem; }
+.formula-card { min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); color: #f4f7ff; border-radius: .75rem; background: linear-gradient(132deg, #253967, #17213a 70%); }
+.formula-header { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.formula-header h2 { color: #d5e0fa; }
+.formula-state { border: 1px solid #8298c4; border-radius: .4rem; color: #d9e4ff; font-size: .7rem; font-weight: 650; padding: .2rem .45rem; }
+.formula-state[data-verdict="PROVED"] { color: #c6f3d6; border-color: #75af90; background: #225b483e; }
+.formula-state[data-verdict="UNKNOWN"] { color: #ffdfa3; border-color: #d6ac60; }
+.formula-state[data-verdict="FAILED"] { color: #ffcdc4; border-color: #c88076; }
+.formula-main { margin: 1.1rem 0 .6rem; font: 600 clamp(1.8rem, 4vw, 3rem)/1.18 Georgia, serif; color: #fff; overflow-wrap: anywhere; }
+.formula-exit { margin: 0 0 1.35rem; color: #c5d3f3; font-size: .86rem; overflow-wrap: anywhere; }
+.formula-exit strong { color: #fff; font: 600 1.1rem Georgia, serif; }
+.formula-evaluation { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .65rem; padding-top: .8rem; border-top: 1px solid #8298c466; font-size: .83rem; }
+.formula-evaluation input { width: 7.4rem; max-width: 100%; border: 1px solid #8298c4; border-radius: .4rem; padding: .28rem .45rem; background: #fff; color: var(--ink); font: .83rem var(--mono); }
+.formula-evaluation output { color: #e3edff; font-family: var(--mono); overflow-wrap: anywhere; }
+.proof-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; gap: .55rem; padding: 0; margin: 0; }
+.proof-steps li { border: 1px solid var(--line); border-radius: .6rem; background: #fff; padding: .75rem; }
+.proof-steps h3 { font-size: .88rem; margin: 0; }
+.proof-steps p { font-size: .76rem; color: var(--muted); margin: .35rem 0 .58rem; }
+.proof-steps .status-label { display: inline-block; color: var(--muted); }
+.proof-steps .tone-unsat { color: #195b3d; }
+.proof-steps .tone-sat { color: #a23a2b; }
+.proof-steps .tone-unknown { color: #795916; }
+.lab-disclosure { padding: .63rem .85rem; }
+.lab-disclosure summary { font-size: .87rem; font-weight: 650; cursor: pointer; }
+.lab-disclosure p { margin: .7rem 0; }
+.lab-disclosure .derived-polynomials { font: .85rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.lab-source { margin: .65rem 0; padding: .85rem; border-radius: .5rem; background: var(--code); color: #dbe5fa; overflow: auto; font: .79rem/1.55 var(--mono); }
+.lab-downloads { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lab-downloads a { text-decoration: none; }
+@media (max-width: 48rem) {
+    .lab-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 31rem) {
+    .topbar-inner { gap: .6rem; }
+    .topnav { gap: .55rem; }
+    .topnav a { font-size: .78rem; }
+    .proof-steps { grid-template-columns: minmax(0, 1fr); }
+    .proof-steps li { display: grid; grid-template-columns: 1fr auto; gap: .2rem .4rem; align-items: center; }
+    .proof-steps p { margin: 0; grid-row: 2; }
+    .proof-steps .status-label { grid-row: 1 / 3; grid-column: 2; }
+}

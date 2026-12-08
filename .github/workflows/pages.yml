@@ -38,6 +38,8 @@ jobs:
         with:
           path: build-web/z3-install
           key: ${{ steps.z3-cache.outputs.cache-primary-key }}
+      - name: Проверить вывод и доказательство инвариантов
+        run: node web/invariants-smoke.mjs
       - name: Проверить WebAssembly на эталонных примерах
         run: node web/smoke.mjs
       - uses: actions/upload-pages-artifact@v3
