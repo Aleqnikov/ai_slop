@@ -1,0 +1,26 @@
+// Q1: сократить числитель и знаменатель на их НОД.
+// Алгоритм Евклида включён в тело, потому что VFY не допускает вызов gcd.
+function simplify(r: rat) -> rat
+requires den(r) > 0;
+ensures den(result) > 0
+    && num(result) * den(r) = num(r) * den(result)
+    && (forall (d: int). d > 1 ->
+        !(abs(num(result)) % d = 0 && den(result) % d = 0));
+{
+    var a: int := abs(num(r));
+    var b: int := den(r);
+    var x: int := a;
+    var y: int := b;
+    var t: int := 0;
+    while (y != 0)
+    invariant x >= 0 && y >= 0 && (x > 0 || y > 0)
+        && (forall (d: int). d > 0 -> (
+            ((a % d = 0 && b % d = 0) -> (x % d = 0 && y % d = 0))
+            && ((x % d = 0 && y % d = 0) -> (a % d = 0 && b % d = 0))));
+    {
+        t := x % y;
+        x := y;
+        y := t;
+    }
+    return rat(num(r) div x, den(r) div x);
+}

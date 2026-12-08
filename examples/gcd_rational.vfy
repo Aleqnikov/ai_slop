@@ -1,0 +1,28 @@
+// Рациональный НОД для отношения делимости с целым частным.
+// На общем знаменателе D числители равны num(a)*den(b) и num(b)*den(a).
+function gcd_rational(a: rat, b: rat) -> rat
+requires den(a) > 0 && den(b) > 0 && (num(a) != 0 || num(b) != 0);
+ensures num(result) > 0 && den(result) = den(a) * den(b)
+    && (num(a) * den(b)) % num(result) = 0
+    && (num(b) * den(a)) % num(result) = 0
+    && (forall (d: int). (
+        d > 0 && (num(a) * den(b)) % d = 0 && (num(b) * den(a)) % d = 0
+        ) -> d <= num(result));
+{
+    var m: int := abs(num(a) * den(b));
+    var n: int := abs(num(b) * den(a));
+    var x: int := m;
+    var y: int := n;
+    var t: int := 0;
+    while (y != 0)
+    invariant x >= 0 && y >= 0 && (x > 0 || y > 0)
+        && (forall (d: int). d > 0 -> (
+            ((m % d = 0 && n % d = 0) -> (x % d = 0 && y % d = 0))
+            && ((x % d = 0 && y % d = 0) -> (m % d = 0 && n % d = 0))));
+    {
+        t := x % y;
+        x := y;
+        y := t;
+    }
+    return rat(x, den(a) * den(b));
+}

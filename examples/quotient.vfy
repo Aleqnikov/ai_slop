@@ -1,0 +1,7 @@
+// Спецификация операции по разделу 6.4 VFY.
+function quotient(a: int, b: int) -> int
+requires a >= 0 && b > 0;
+ensures b * result <= a && a < b * (result + 1);
+{
+    return a div b;
+}

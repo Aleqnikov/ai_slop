@@ -1,0 +1,21 @@
+// N13: алгоритм Евклида над натуральными числами.
+function gcd(a: int, b: int) -> int
+requires a >= 0 && b >= 0 && (a > 0 || b > 0);
+ensures result > 0 && a % result = 0 && b % result = 0
+    && (forall (d: int). (d > 0 && a % d = 0 && b % d = 0) -> d <= result);
+{
+    var x: int := a;
+    var y: int := b;
+    var t: int := 0;
+    while (y != 0)
+    invariant x >= 0 && y >= 0 && (x > 0 || y > 0)
+        && (forall (d: int). d > 0 -> (
+            ((a % d = 0 && b % d = 0) -> (x % d = 0 && y % d = 0))
+            && ((x % d = 0 && y % d = 0) -> (a % d = 0 && b % d = 0))));
+    {
+        t := x % y;
+        x := y;
+        y := t;
+    }
+    return x;
+}
