@@ -1,0 +1,46 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: vfy-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Подготовить Emscripten
+        run: |
+          git clone --quiet --depth 1 --branch 4.0.10 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.10 --embedded
+      - uses: actions/cache@v4
+        with:
+          path: build-web/z3-install
+          key: ${{ runner.os }}-${{ runner.arch }}-z3-4.13.3-emsdk-4.0.10-o2-exceptions
+      - name: Собрать сайт
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          VFY_WEB_JOBS="$(nproc)" bash web/build.sh
+      - name: Проверить WebAssembly на эталонных примерах
+        run: node web/smoke.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build-web/dist
+      - uses: actions/deploy-pages@v4
+        id: deployment

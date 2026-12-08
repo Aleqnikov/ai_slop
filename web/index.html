@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="Проверьте контракты VFY в браузере с помощью верификатора на C++, Z3 и PicoSAT.">
+  <title>VFY Studio — проверка программ</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" href="./" aria-label="VFY Studio, главная">
+        <span class="brand-symbol" aria-hidden="true">⊢</span>
+        <span>VFY<span class="brand-rest"> Studio</span></span>
+      </a>
+      <nav class="topnav" aria-label="Навигация">
+        <a class="current-link" href="#workspace">Редактор</a>
+        <a href="https://github.com/Aleqnikov/ai_slop/blob/main/docs/HOARE.md" target="_blank" rel="noopener noreferrer">Документация</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Aleqnikov/ai_slop" target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">&lt;/&gt;</span> GitHub
+      </a>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Верификатор программ</h1>
+        <p>Проверьте контракт VFY и разберите контрпример прямо в браузере.</p>
+      </div>
+      <div class="engine-note"><span class="engine-dot" aria-hidden="true"></span> C++ · WebAssembly</div>
+    </section>
+
+    <section id="workspace" aria-label="Рабочее пространство верификатора">
+      <div class="workspace-tools">
+        <div class="sample-controls">
+          <div class="file-select">
+            <label for="sample">Пример</label>
+            <select id="sample">
+              <optgroup label="Корректные программы">
+                <option value="gcd.vfy">НОД · алгоритм Евклида</option>
+                <option value="derivative.vfy">Производная многочлена</option>
+                <option value="simplify.vfy">Сокращение дроби</option>
+                <option value="gcd_rational.vfy">НОД рациональных чисел</option>
+                <option value="quotient.vfy">Целочисленное частное</option>
+                <option value="flags.vfy">Булевы флаги · PicoSAT</option>
+              </optgroup>
+              <optgroup label="Программы с ошибками">
+                <option value="broken/gcd.vfy">НОД · с ошибкой</option>
+                <option value="broken/derivative.vfy">Производная · с ошибкой</option>
+                <option value="broken/simplify.vfy">Сокращение дроби · с ошибкой</option>
+              </optgroup>
+              <option value="custom">Свой код</option>
+            </select>
+          </div>
+          <button type="button" class="button button-outline" id="open-file">Открыть <span>.vfy</span></button>
+          <input type="file" id="file-input" accept=".vfy,text/plain" hidden>
+        </div>
+        <div class="run-controls">
+          <button type="button" id="settings-toggle" class="button button-outline settings-button" aria-expanded="false" aria-controls="settings">
+            <span class="sliders" aria-hidden="true"></span><span>Настройки</span>
+          </button>
+          <button type="button" id="run" class="button button-primary">
+            <span class="run-icon" aria-hidden="true"></span><span id="run-label">Проверить</span>
+            <kbd id="shortcut" aria-hidden="true">Ctrl ↵</kbd>
+          </button>
+        </div>
+        <div id="settings" class="settings" hidden>
+          <label class="setting-row" for="timeout">Время на условие
+            <select id="timeout">
+              <option value="1000">1 с</option>
+              <option value="3000">3 с</option>
+              <option value="8000" selected>8 с</option>
+              <option value="15000">15 с</option>
+            </select>
+          </label>
+          <label class="setting-row" for="cross-check">Сверять булевы условия с PicoSAT
+            <input id="cross-check" type="checkbox" checked>
+          </label>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <section class="editor-panel" aria-label="Исходный код VFY">
+          <div class="editor-header">
+            <div class="file-tab"><span class="file-icon" aria-hidden="true"></span><span id="filename">gcd.vfy</span></div>
+            <button type="button" id="save-source" class="editor-action">Скачать код</button>
+          </div>
+          <div class="editor-body">
+            <pre id="gutter" class="gutter" aria-hidden="true"></pre>
+            <div class="code-layer">
+              <pre id="highlight" aria-hidden="true"></pre>
+              <textarea id="source" aria-label="Введите код VFY" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+            </div>
+          </div>
+          <div class="editor-footer">
+            <span id="cursor">Стр 1, стлб 1</span>
+            <span>VFY · UTF-8</span>
+          </div>
+        </section>
+
+        <section class="results-panel" aria-label="Результаты проверки">
+          <div class="results-header">
+            <div class="view-tabs" role="tablist" aria-label="Вид результатов">
+              <button type="button" class="view-tab" id="results-tab" role="tab" aria-selected="true" aria-controls="results-view">Результат</button>
+              <button type="button" class="view-tab" id="log-tab" role="tab" aria-selected="false" aria-controls="log-view" tabindex="-1">Вывод</button>
+            </div>
+            <button type="button" class="button button-quiet" id="download-report" hidden>Скачать TXT</button>
+          </div>
+          <div class="result-content" id="results-view" role="tabpanel" aria-labelledby="results-tab" tabindex="0">
+            <div id="summary" class="summary neutral" aria-live="polite">
+              <span class="summary-icon" aria-hidden="true">·</span>
+              <div><h2>Готово к проверке</h2><p>Запустите проверку, чтобы увидеть вердикт.</p></div>
+            </div>
+            <div id="details"></div>
+          </div>
+          <div class="result-content" id="log-view" role="tabpanel" aria-labelledby="log-tab" tabindex="0" hidden>
+            <pre id="output">Здесь появится вывод верификатора.</pre>
+          </div>
+        </section>
+      </div>
+      <div class="workspace-footer">
+        <span><span class="footer-dot" aria-hidden="true"></span> Код обрабатывается в вашем браузере.</span>
+        <span>Решатели Z3 и PicoSAT</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
