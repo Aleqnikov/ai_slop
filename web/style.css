@@ -94,7 +94,7 @@ select {
 .setting-row select { border: 1px solid var(--line); border-radius: .4rem; padding-left: .7rem; }
 .setting-row input { accent-color: var(--blue); width: 1.05rem; height: 1.05rem; }
 .workbench { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .85rem; align-items: stretch; }
-.editor-panel, .results-panel { min-width: 0; height: clamp(28rem, calc(100svh - 17.4rem), 48rem); border-radius: .7rem; overflow: hidden; }
+.editor-panel, .results-panel { min-width: 0; height: clamp(28rem, calc(100svh - 21rem), 48rem); border-radius: .7rem; overflow: hidden; }
 .editor-panel { background: var(--code); color: #dbe5fa; border: 1px solid #283653; display: grid; grid-template-rows: 3.1rem minmax(0, 1fr) 2rem; }
 .editor-header, .editor-footer { display: flex; align-items: center; justify-content: space-between; }
 .editor-header { padding: 0 .85rem 0 .95rem; border-bottom: 1px solid #33425f; background: #1d2944; }
@@ -197,6 +197,7 @@ select {
 }
 @media (max-width: 25rem) {
     .topbar-inner { gap: .75rem; }
+    .brand-rest { display: none; }
     .repo-link { padding-inline: .45rem; }
     .repo-link span { display: none; }
     #open-file span { display: none; }
