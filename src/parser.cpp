@@ -235,10 +235,7 @@ FormulaPtr read_formula(Parser& parser) {
     return as_formula(read_node(parser, 10), location);
 }
 
-Declaration read_declaration(Parser& parser, bool local);
-
 Block read_block(Parser& parser);
-Statement read_statement(Parser& parser);
 
 // Возвращает команду с исходным диапазоном. Локальные объявления и return
 // разбираются только в read_program, поэтому здесь они вызовут диагностику.

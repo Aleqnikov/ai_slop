@@ -2,7 +2,6 @@
 #include "vfy/verifier.hpp"
 
 #include <fstream>
-#include <sstream>
 
 namespace vfy {
 
@@ -12,12 +11,16 @@ VerificationResult verify_file(const std::filesystem::path& source_file, std::os
                                const VerifierOptions& options) {
     std::ifstream input(source_file, std::ios::binary);
     if (!input) throw Diagnostic("Чтение файла", {}, "Не удалось открыть " + source_file.string());
-    std::ostringstream text;
-    text << input.rdbuf();
-    if (input.bad() || text.bad()) {
+    std::string text;
+    char buffer[4096];
+    while (input) {
+        input.read(buffer, sizeof(buffer));
+        text.append(buffer, static_cast<std::size_t>(input.gcount()));
+    }
+    if (input.bad() || !input.eof()) {
         throw Diagnostic("Чтение файла", {}, "Не удалось прочитать " + source_file.string());
     }
-    const auto analyzed = analyze(parse(tokenize(text.str())));
+    const auto analyzed = analyze(parse(tokenize(text)));
     std::vector<VerificationCondition> conditions;
     try {
         conditions = generate_conditions(analyzed);

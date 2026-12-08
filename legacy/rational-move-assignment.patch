@@ -1,0 +1,10 @@
+--- a/RationalNumber.h
++++ b/RationalNumber.h
+@@ -37,5 +37,7 @@
+     RationalNumber& operator=(RationalNumber&& other) noexcept{
+         if (this != &other) {
++            delete this->numerator;
++            delete this->denominator;
+             this->numerator = other.numerator;
+             this->denominator = other.denominator;
+             other.denominator = nullptr;
