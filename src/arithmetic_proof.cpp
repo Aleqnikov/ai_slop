@@ -245,7 +245,9 @@ bool prove_arithmetic(z3::context& context, const z3::expr& query,
     z3::expr_vector assertions(context);
     assertions.push_back(expanded);
     add_local_facts(assertions, expanded_terms);
-    z3::solver proof(context);
+    // Автоматическая стратегия Z3 может запускать тактики с собственным
+    // таймером. При лимите операций используем однопоточную SMT-тактику.
+    auto proof = resource_limit == 0 ? z3::solver(context) : z3::tactic(context, "smt").mk_solver();
     if (timeout_ms != 0) proof.set("timeout", timeout_ms);
     if (resource_limit != 0) proof.set("rlimit", resource_limit);
     add_abstract_assertions(proof, assertions);

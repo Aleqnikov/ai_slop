@@ -323,7 +323,10 @@ std::vector<SolverResult> check_conditions(const std::vector<VerificationConditi
         try {
             if (!condition.formula) throw std::logic_error("Отсутствует формула");
             Translation state{context, {}, {}};
-            z3::solver solver(context);
+            // Режим rlimit используется в браузере, где тактики с
+            // внутренними системными таймерами недоступны.
+            auto solver = options.resource_limit == 0
+                ? z3::solver(context) : z3::tactic(context, "smt").mk_solver();
             const auto query = (!encode_formula(state, *condition.formula)).simplify();
             solver.add(query);
             add_division_bounds(solver, query);
