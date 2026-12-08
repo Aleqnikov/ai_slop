@@ -1,0 +1,21 @@
+name: Cache for WASM profiling
+on:
+  push:
+    branches: [codex/profile-web-z3]
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: build-web/z3-install
+          key: ${{ runner.os }}-${{ runner.arch }}-z3-4.13.3-emsdk-4.0.10-o2-exceptions
+          fail-on-cache-miss: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z3-wasm-profile
+          path: build-web/z3-install
+          retention-days: 1
