@@ -6,6 +6,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 
 namespace {
@@ -146,6 +147,83 @@ TEST(Z3Adapter, OmitsUninterpretedInputs) {
     EXPECT_EQ(result[0].counterexample->unavailable, (std::vector<std::string>{"k"}));
 }
 
+TEST(Z3Adapter, CompletesPartiallySpecifiedPolynomialModel) {
+    const auto statuses = solve("function f(p:poly[1]) -> int requires num(coeff(p,1))=5;"
+                                "ensures false; {return 0;}");
+    ASSERT_EQ(statuses[0].status, SolverStatus::Sat);
+    ASSERT_TRUE(statuses[0].counterexample);
+    const auto& values = statuses[0].counterexample->values;
+    ASSERT_EQ(values.size(), 1u);
+    EXPECT_TRUE(values[0].completed);
+    const auto& coefficients = std::get<std::vector<RationalValue>>(values[0].value);
+    ASSERT_EQ(coefficients.size(), 2u);
+    EXPECT_EQ(coefficients[1].numerator, "5");
+}
+
+TEST(Z3Adapter, ResolvesSymbolicQuotientBoundsForNegativeInputs) {
+    expect_proved("function f(a:int,b:int) -> int requires b>0;"
+                  "ensures b*result<=a && a<b*(result+1); {return a div b;}");
+}
+
+TEST(Z3Adapter, ChecksCounterexampleWithExactModuloSemantics) {
+    const auto statuses = solve("function f(a:int) -> int requires a=6;"
+                                "ensures forall(d:int). d>0 -> result%d=0; {return a;}");
+    ASSERT_EQ(statuses[0].status, SolverStatus::Sat);
+    ASSERT_TRUE(statuses[0].counterexample);
+    ASSERT_EQ(statuses[0].counterexample->values.size(), 1u);
+    EXPECT_EQ(std::get<std::string>(statuses[0].counterexample->values[0].value), "6");
+}
+
+struct FlagFormula {
+    std::string source;
+    unsigned table;
+};
+
+// Маска хранит независимый эталон из восьми строк таблицы истинности.
+FlagFormula random_formula(std::mt19937& random, int depth) {
+    constexpr unsigned universe = 0xff;
+    if (depth == 0) {
+        switch (random() % 5) {
+        case 0: return {"false", 0};
+        case 1: return {"true", universe};
+        case 2: return {"a=0", 0xaa};
+        case 3: return {"0=b", 0xcc};
+        default: return {"c!=0", 0x0f};
+        }
+    }
+    const auto first = random_formula(random, depth - 1);
+    const auto second = random_formula(random, depth - 1);
+    switch (random() % 4) {
+    case 0: return {"!(" + first.source + ")", universe ^ first.table};
+    case 1: return {"(" + first.source + ")&&(" + second.source + ")", first.table & second.table};
+    case 2: return {"(" + first.source + ")||(" + second.source + ")", first.table | second.table};
+    default: return {"(" + first.source + ")->(" + second.source + ")", (universe ^ first.table) | second.table};
+    }
+}
+
+TEST(Propositional, ComparesPicoSatWithZ3AndGeneratedTruthTables) {
+    std::mt19937 random(4385);
+    for (int i = 0; i < 64; ++i) {
+        const auto example = random_formula(random, 1 + i % 4);
+        const auto analyzed = read("function f(a:int,b:int,c:int) -> int requires true; ensures "
+                                   + example.source + "; {return 0;}");
+        const auto conditions = generate_conditions(analyzed);
+        const auto results = check_conditions(conditions, analyzed.symbols, {3000, true});
+        ASSERT_EQ(results.size(), 1u);
+        ASSERT_TRUE(results[0].propositional_status) << example.source;
+        const auto expected = example.table == 0xff ? SolverStatus::Unsat : SolverStatus::Sat;
+        EXPECT_EQ(results[0].status, expected) << example.source;
+        EXPECT_EQ(*results[0].propositional_status, expected) << example.source;
+    }
+}
+
+TEST(Propositional, IgnoresArithmeticAndQuantificationOutsideTheFlagFragment) {
+    for (const auto* formula : {"a>0", "a=1", "a=b", "forall(d:int). d=0 || d!=0"}) {
+        const auto a = read("function f(a:int,b:int) -> int requires true; ensures "s + formula + "; {return a;}");
+        EXPECT_FALSE(check_propositional(a.program.postcondition)) << formula;
+    }
+}
+
 TEST(Verification, FailsForUnsafeReturnAndUnusedInitializer) {
     const auto divided = solve("function f(b:int) -> int requires b=0; ensures true; {return 1 div b;}");
     EXPECT_EQ(divided[0].status, SolverStatus::Sat);
@@ -219,6 +297,11 @@ TEST(Verification, NestedLoopsAndPostcondition) {
     expect_proved("function f(a:int) -> int requires a>=0; ensures result=0; {var x:int:=a; var y:int:=0;"
                   "while(x>0) invariant x>=0; {y:=x;"
                   "while(y>0) invariant y>=0; {y:=y-1;} x:=x-1;} return x;}");
+}
+
+TEST(Verification, EmptyLoopBodyWithFalseCondition) {
+    expect_proved("function f(a:int) -> int requires true; ensures result=a; {"
+                  "while(false) invariant true; {} return a;}");
 }
 
 TEST(ResultProcessor, AllUnsatAndUnknownDoNotCreateReports) {
@@ -319,16 +402,56 @@ TEST(Verifier, ExampleContractsRunThroughAllStages) {
     VerifierOptions options;
     options.output_directory = temp.path;
     options.solver.timeout_ms = 3000;
-    EXPECT_EQ(verify_file(examples / "derivative.vfy", output, options).verdict, Verdict::Proved);
-    EXPECT_EQ(verify_file(examples / "quotient.vfy", output, options).verdict, Verdict::Proved);
-    options.solver.timeout_ms = 250;
-    for (const auto* file : {"gcd.vfy", "simplify.vfy", "gcd_rational.vfy"}) {
+    for (const auto* file : {"derivative.vfy", "gcd.vfy", "simplify.vfy", "gcd_rational.vfy", "quotient.vfy"}) {
         const auto result = verify_file(examples / file, output, options);
-        EXPECT_NE(result.verdict, Verdict::Failed) << file;
+        EXPECT_EQ(result.verdict, Verdict::Proved) << file << '\n' << output.str();
         ASSERT_FALSE(result.conditions.empty());
         EXPECT_EQ(result.conditions[0].condition.kind, VCKind::Main);
-        EXPECT_EQ(result.conditions[0].result.status, SolverStatus::Unsat) << file;
+        for (const auto& entry : result.conditions) {
+            EXPECT_EQ(entry.result.status, SolverStatus::Unsat) << file << ", VC #" << entry.condition.id;
+        }
     }
+}
+
+TEST(Verifier, BrokenExamplesProduceConcreteModelsAndSourceLocations) {
+    TestDirectory temp;
+    VerifierOptions options;
+    options.output_directory = temp.path;
+    const auto examples = std::filesystem::path(VFY_EXAMPLES_DIR) / "broken";
+    for (const auto* file : {"derivative.vfy", "gcd.vfy", "simplify.vfy"}) {
+        std::ostringstream output;
+        const auto result = verify_file(examples / file, output, options);
+        EXPECT_EQ(result.verdict, Verdict::Failed) << file;
+        ASSERT_TRUE(result.counterexample_file) << file;
+        bool witnessed_input = false;
+        for (const auto& entry : result.conditions) {
+            if (!entry.result.counterexample) continue;
+            for (const auto& value : entry.result.counterexample->values) {
+                if (value.name == "p" || value.name == "a" || value.name == "r") witnessed_input = true;
+            }
+        }
+        EXPECT_TRUE(witnessed_input) << file;
+        EXPECT_NE(output.str().find("^\n"), std::string::npos) << file;
+        EXPECT_NE(output.str().find("Модель отрицания VC"), std::string::npos) << file;
+    }
+}
+
+TEST(Verifier, ExportsSmtLibAndShowsExternalSatCrossCheck) {
+    TestDirectory temp;
+    const auto examples = std::filesystem::path(VFY_EXAMPLES_DIR);
+    std::ostringstream output;
+    VerifierOptions options;
+    options.solver.cross_check = true;
+    options.smtlib_directory = temp.path / "SMT queries";
+    const auto result = verify_file(examples / "flags.vfy", output, options);
+    EXPECT_EQ(result.verdict, Verdict::Proved);
+    EXPECT_NE(output.str().find("PicoSAT: UNSAT"), std::string::npos);
+    std::ifstream input(*options.smtlib_directory / "flags_vc_1.smt2");
+    ASSERT_TRUE(input);
+    std::ostringstream exported;
+    exported << input.rdbuf();
+    EXPECT_NE(exported.str().find("(assert"), std::string::npos);
+    EXPECT_NE(exported.str().find("(check-sat)"), std::string::npos);
 }
 
 } // namespace

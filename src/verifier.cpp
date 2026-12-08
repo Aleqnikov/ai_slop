@@ -5,6 +5,23 @@
 
 namespace vfy {
 
+namespace {
+
+// Сохраняет исходное отрицание каждого VC в отдельном запросе SMT-LIB.
+void export_queries(const std::filesystem::path& directory, const std::string& function,
+                    const std::vector<VerificationCondition>& conditions) {
+    std::filesystem::create_directories(directory);
+    for (const auto& condition : conditions) {
+        const auto path = directory / (function + "_vc_" + std::to_string(condition.id) + ".smt2");
+        std::ofstream output(path, std::ios::binary);
+        output << to_smtlib(condition);
+        output.close();
+        if (!output) throw Diagnostic("Экспорт SMT-LIB", condition.location, "Не удалось записать " + path.string());
+    }
+}
+
+} // namespace
+
 // Считывает исходный файл целиком. Этапы вызываются только после успешного
 // завершения предыдущих. Печать вердикта выполняет обработчик результатов.
 VerificationResult verify_file(const std::filesystem::path& source_file, std::ostream& output,
@@ -27,9 +44,18 @@ VerificationResult verify_file(const std::filesystem::path& source_file, std::os
     } catch (const std::exception& error) {
         throw Diagnostic("Verification Engine", analyzed.program.span.begin, error.what());
     }
+    if (options.smtlib_directory) {
+        try {
+            export_queries(*options.smtlib_directory, analyzed.program.name, conditions);
+        } catch (const Diagnostic&) {
+            throw;
+        } catch (const std::exception& error) {
+            throw Diagnostic("Экспорт SMT-LIB", analyzed.program.span.begin, error.what());
+        }
+    }
     const auto solver_results = check_conditions(conditions, analyzed.symbols, options.solver);
     return process_results(analyzed.program.name, source_file, conditions, solver_results,
-                           output, options.output_directory);
+                           output, options.output_directory, text);
 }
 
 } // namespace vfy

@@ -1,0 +1,10 @@
+// Ошибка: после получения дроби пропущено сокращение.
+function simplify_broken(r: rat) -> rat
+requires den(r) > 0;
+ensures den(result) > 0
+    && num(result) * den(r) = num(r) * den(result)
+    && (forall (d: int). d > 1 ->
+        !(abs(num(result)) % d = 0 && den(result) % d = 0));
+{
+    return r;
+}

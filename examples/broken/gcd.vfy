@@ -1,0 +1,10 @@
+// Ошибка: второе ненулевое число принимается за НОД без проверки делимости.
+function gcd_broken(a: int, b: int) -> int
+requires a >= 0 && b >= 0 && (a > 0 || b > 0);
+ensures result > 0 && a % result = 0 && b % result = 0
+    && (forall (d: int). (d > 0 && a % d = 0 && b % d = 0) -> d <= result);
+{
+    var out: int := b;
+    if (b = 0) { out := a; } else {}
+    return out;
+}

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(ai_slop LANGUAGES CXX)
+project(ai_slop LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,12 +24,21 @@ if(NOT TARGET z3::libz3)
         INTERFACE_INCLUDE_DIRECTORIES "${Z3_INCLUDE_DIR}")
 endif()
 
+include(FetchContent)
+FetchContent_Declare(picosat_source
+    URL https://fmv.jku.at/picosat/picosat-965.tar.gz
+    URL_HASH SHA256=15169b4f28ba8f628f353f6f75a100845cdef4a2244f101a02b6e5a26e46a754
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(picosat_source)
+add_library(picosat STATIC "${picosat_source_SOURCE_DIR}/picosat.c")
+target_include_directories(picosat SYSTEM PUBLIC "${picosat_source_SOURCE_DIR}")
+
 add_library(vfy_core
     src/ast.cpp src/lexer.cpp src/parser.cpp src/semantic.cpp
-    src/substitution.cpp src/verification.cpp src/solver.cpp
+    src/substitution.cpp src/verification.cpp src/solver.cpp src/arithmetic_proof.cpp src/propositional.cpp
     src/result_processor.cpp src/verifier.cpp)
 target_include_directories(vfy_core PUBLIC include)
-target_link_libraries(vfy_core PRIVATE z3::libz3)
+target_link_libraries(vfy_core PRIVATE z3::libz3 picosat)
 if(MSVC)
     target_compile_options(vfy_core PRIVATE /W4 /utf-8)
 else()

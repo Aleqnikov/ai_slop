@@ -1,6 +1,7 @@
 #include "vfy/verification.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <iterator>
 #include <utility>
 
@@ -107,6 +108,13 @@ FormulaPtr branch_wp(const FormulaPtr& test, const FormulaPtr& yes, const Formul
 }
 
 FormulaPtr index_bounds(const ExpressionPtr& poly, const ExpressionPtr& index) {
+    if (index->kind == ExprKind::Integer) {
+        std::size_t value = 0;
+        const auto& text = index->literal;
+        const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+        const bool valid = parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+        return boolean(valid && value <= poly->type.degree, index->span);
+    }
     const auto low = compare(OP_GREATER_EQUAL, index, integer("0"), index->span);
     const auto high = compare(OP_LESS_EQUAL, index, integer(std::to_string(poly->type.degree)), index->span);
     return conjunction(low, high);
@@ -115,6 +123,13 @@ FormulaPtr index_bounds(const ExpressionPtr& poly, const ExpressionPtr& index) {
 FormulaPtr positive_denominator(const ExpressionPtr& expression) {
     return compare(OP_GREATER, builtin(BUILTIN_DEN, int_type, {expression}, expression->span),
                    integer("0"), expression->span);
+}
+
+FormulaPtr nonzero_denominator(const ExpressionPtr& expression) {
+    if (expression->kind == ExprKind::Integer) {
+        return boolean(expression->literal.find_first_not_of('0') != std::string::npos, expression->span);
+    }
+    return compare(OP_NOT_EQUAL, expression, integer("0"), expression->span);
 }
 
 // Допустимые значения poly[N] состоят из корректных дробей. При входе
@@ -147,7 +162,7 @@ FormulaPtr defined(const ExpressionPtr& expression) {
         return conjunction(result, compare(OP_NOT_EQUAL, builtin(BUILTIN_NUM, int_type, {args[1]}),
                                            integer("0"), args[1]->span));
     case TYPE_RAT:
-        return conjunction(result, compare(OP_NOT_EQUAL, args[1], integer("0"), args[1]->span));
+        return conjunction(result, nonzero_denominator(args[1]));
     case BUILTIN_COEFF:
     case BUILTIN_SET_COEFF:
         return conjunction(result, index_bounds(args[0], args[1]));

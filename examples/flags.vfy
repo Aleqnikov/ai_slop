@@ -1,0 +1,9 @@
+// Проверки a = 0 и b = 0 — два независимых булевых флага.
+function flags(a: int, b: int) -> int
+requires a = 0 || b = 0;
+ensures result = 0;
+{
+    var out: int := a;
+    if (a != 0) { out := b; } else {}
+    return out;
+}

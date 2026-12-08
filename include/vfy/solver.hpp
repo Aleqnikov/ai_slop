@@ -18,6 +18,7 @@ struct ModelValue {
     std::string name;
     Type type;
     ModelData value;
+    bool completed = false;
 };
 
 struct Counterexample {
@@ -32,11 +33,19 @@ struct SolverResult {
     SolverStatus status;
     std::optional<Counterexample> counterexample;
     std::string reason;
+    std::optional<SolverStatus> propositional_status = std::nullopt;
 };
 
 struct SolverOptions {
     unsigned timeout_ms = 3000; // 0 отключает ограничение времени.
+    bool cross_check = false;
 };
+
+// nullopt означает, что VC выходит за пределы фрагмента независимых флагов.
+std::optional<SolverStatus> check_propositional(const FormulaPtr& formula);
+
+// Возвращает запрос к Z3 для проверки отрицания одного VC.
+std::string to_smtlib(const VerificationCondition& condition);
 
 std::vector<SolverResult> check_conditions(const std::vector<VerificationCondition>& conditions,
                                            const std::vector<Symbol>& symbols, SolverOptions options = {});

@@ -6,7 +6,8 @@
 namespace {
 
 void usage(std::ostream& output) {
-    output << "Использование: vfy [--timeout-ms N] [--output-dir КАТАЛОГ] [ФАЙЛ.vfy]\n";
+    output << "Использование: vfy [--timeout-ms N] [--output-dir КАТАЛОГ] "
+              "[--cross-check] [--smtlib-dir КАТАЛОГ] [ФАЙЛ.vfy]\n";
 }
 
 } // namespace
@@ -30,6 +31,10 @@ int main(int argc, char** argv) {
             }
         } else if (argument == "--output-dir" && i + 1 < argc) {
             options.output_directory = argv[++i];
+        } else if (argument == "--cross-check") {
+            options.solver.cross_check = true;
+        } else if (argument == "--smtlib-dir" && i + 1 < argc) {
+            options.smtlib_directory = argv[++i];
         } else if (!argument.starts_with("--") && path.empty()) {
             path = argument;
         } else {

@@ -1,0 +1,40 @@
+// Ошибка: при переносе коэффициента умножаем на i вместо i + 1.
+function derivative_broken(p: poly[8]) -> poly[8]
+requires true;
+ensures coeff(result, 0) = 1 * coeff(p, 1)
+    && coeff(result, 1) = 2 * coeff(p, 2)
+    && coeff(result, 2) = 3 * coeff(p, 3)
+    && coeff(result, 3) = 4 * coeff(p, 4)
+    && coeff(result, 4) = 5 * coeff(p, 5)
+    && coeff(result, 5) = 6 * coeff(p, 6)
+    && coeff(result, 6) = 7 * coeff(p, 7)
+    && coeff(result, 7) = 8 * coeff(p, 8)
+    && coeff(result, 8) = rat(0, 1);
+{
+    var out: poly[8] := zero_poly(8);
+    var i: int := 0;
+    while (i < 8)
+    invariant i >= 0 && i <= 8
+        && (i > 0 -> coeff(out, 0) = 1 * coeff(p, 1))
+        && (i <= 0 -> coeff(out, 0) = rat(0, 1))
+        && (i > 1 -> coeff(out, 1) = 2 * coeff(p, 2))
+        && (i <= 1 -> coeff(out, 1) = rat(0, 1))
+        && (i > 2 -> coeff(out, 2) = 3 * coeff(p, 3))
+        && (i <= 2 -> coeff(out, 2) = rat(0, 1))
+        && (i > 3 -> coeff(out, 3) = 4 * coeff(p, 4))
+        && (i <= 3 -> coeff(out, 3) = rat(0, 1))
+        && (i > 4 -> coeff(out, 4) = 5 * coeff(p, 5))
+        && (i <= 4 -> coeff(out, 4) = rat(0, 1))
+        && (i > 5 -> coeff(out, 5) = 6 * coeff(p, 6))
+        && (i <= 5 -> coeff(out, 5) = rat(0, 1))
+        && (i > 6 -> coeff(out, 6) = 7 * coeff(p, 7))
+        && (i <= 6 -> coeff(out, 6) = rat(0, 1))
+        && (i > 7 -> coeff(out, 7) = 8 * coeff(p, 8))
+        && (i <= 7 -> coeff(out, 7) = rat(0, 1))
+        && coeff(out, 8) = rat(0, 1);
+    {
+        out := set_coeff(out, i, i * coeff(p, i + 1));
+        i := i + 1;
+    }
+    return out;
+}

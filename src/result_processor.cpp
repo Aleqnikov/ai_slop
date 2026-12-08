@@ -27,9 +27,9 @@ std::string_view status_name(SolverStatus status) {
 
 std::string_view verdict_name(Verdict verdict) {
     switch (verdict) {
-    case Verdict::Proved: return "PROVED";
-    case Verdict::Failed: return "FAILED";
-    case Verdict::Unknown: return "UNKNOWN";
+    case Verdict::Proved: return "PROVED (доказано)";
+    case Verdict::Failed: return "FAILED (опровергнуто)";
+    case Verdict::Unknown: return "UNKNOWN (неизвестно)";
     }
     error("Некорректный вердикт");
 }
@@ -50,10 +50,27 @@ std::string show_value(const ModelData& value) {
     return result + "]";
 }
 
+// Показывает позицию VC в той же версии текста, которую прочитал Parser.
+void write_source_position(std::ostream& output, std::string_view text, SourceLocation location) {
+    for (std::size_t line = 1; line < location.line; ++line) {
+        const auto end = text.find_first_of("\r\n");
+        if (end == std::string_view::npos) return;
+        const bool crlf = text[end] == '\r' && text.substr(end + 1).starts_with('\n');
+        text.remove_prefix(end + (crlf ? 2 : 1));
+    }
+    const auto source_line = text.substr(0, text.find_first_of("\r\n"));
+    if (source_line.empty()) return;
+    output << "    " << source_line << "\n    ";
+    for (std::size_t i = 0; i + 1 < location.column && i < source_line.size(); ++i) {
+        output << (source_line[i] == '\t' ? '\t' : ' ');
+    }
+    output << "^\n";
+}
+
 // Формирует общий блок всех SAT-моделей в порядке исходных VC.
 // Консоль и TXT получают одну и ту же строку.
 std::string counterexample_text(const std::string& function, const std::filesystem::path& source,
-                                const std::vector<VCReportEntry>& entries) {
+                                const std::vector<VCReportEntry>& entries, std::string_view source_text) {
     std::ostringstream report;
     report << "КОНТРПРИМЕРЫ\nФункция: " << function << "\nФайл: " << source.string() << '\n';
     for (const auto& entry : entries) {
@@ -62,11 +79,13 @@ std::string counterexample_text(const std::string& function, const std::filesyst
         const auto& example = *entry.result.counterexample;
         report << "\nVC #" << condition.id << " [" << kind_name(condition.kind) << "]\n"
                << condition.description << '\n'
-               << "Строка " << condition.location.line << ", столбец " << condition.location.column << '\n'
-               << "Условие: " << format(*condition.formula) << '\n'
-               << "Модель отрицания VC:\n";
+               << "Строка " << condition.location.line << ", столбец " << condition.location.column << '\n';
+        write_source_position(report, source_text, condition.location);
+        report << "Модель отрицания VC:\n";
         for (const auto& value : example.values) {
-            report << "    " << value.name << " (" << type_name(value.type) << ") = " << show_value(value.value) << '\n';
+            report << "    " << value.name << " (" << type_name(value.type) << ") = " << show_value(value.value);
+            if (value.completed) report << " (часть полей дополнена Z3)";
+            report << '\n';
         }
         for (const auto& name : example.unavailable) {
             report << "    " << name << ": модель не задаёт полное значение\n";
@@ -74,7 +93,8 @@ std::string counterexample_text(const std::string& function, const std::filesyst
         if (example.values.empty() && example.unavailable.empty()) {
             report << "    В условии нет свободных переменных.\n";
         }
-        report << "----------------------------------------\n";
+        report << "Условие: " << format(*condition.formula) << '\n'
+               << "----------------------------------------\n";
     }
     return report.str();
 }
@@ -136,7 +156,8 @@ std::filesystem::path save_report(const std::filesystem::path& directory, const 
 VerificationResult process_results(const std::string& function_name, const std::filesystem::path& source_file,
                                    const std::vector<VerificationCondition>& conditions,
                                    const std::vector<SolverResult>& results, std::ostream& output,
-                                   const std::filesystem::path& output_directory) {
+                                   const std::filesystem::path& output_directory,
+                                   std::string_view source_text) {
     const auto time = std::time(nullptr);
     if (conditions.empty() || results.size() != conditions.size()) {
         error("Нет полного набора результатов VC");
@@ -179,7 +200,11 @@ VerificationResult process_results(const std::string& function_name, const std::
            << " (UNSAT: " << proved << ", SAT: " << failed << ", UNKNOWN: " << unknown << ")\n";
     for (const auto& entry : report.conditions) {
         output << "  VC #" << entry.condition.id << " [" << kind_name(entry.condition.kind) << "] "
-               << status_name(entry.result.status) << '\n';
+               << status_name(entry.result.status);
+        if (entry.result.propositional_status) {
+            output << " (PicoSAT: " << status_name(*entry.result.propositional_status) << ')';
+        }
+        output << '\n';
         if (entry.result.status == SolverStatus::Unknown) {
             output << "    Причина: "
                    << (entry.result.reason.empty() ? "не указана" : entry.result.reason) << '\n';
@@ -187,7 +212,7 @@ VerificationResult process_results(const std::string& function_name, const std::
     }
 
     if (failed != 0) {
-        const auto text = counterexample_text(function_name, source_file, report.conditions);
+        const auto text = counterexample_text(function_name, source_file, report.conditions, source_text);
         output << '\n' << text;
         try {
             report.counterexample_file = save_report(output_directory, function_name, time, text);
