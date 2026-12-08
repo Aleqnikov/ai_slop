@@ -22,21 +22,22 @@
 - `examples/` — корректные примеры VFY, три намеренно ошибочные версии и пример булевой кросс-проверки.
 - `docs/` — [логика Хоара](docs/HOARE.md), [сценарий и API](docs/DEMO.md), [презентация](docs/slides.html). Откройте скачанный HTML в браузере для показа слайдов.
 - `tests/` — модульные, сквозные и прямые тесты прежних C++-функций.
+- `third_party/` — оригинальный архив исходников PicoSAT 965 и его лицензия. [PicoSAT](https://fmv.jku.at/picosat/) · [Лицензия](third_party/PicoSAT-LICENSE.txt)
 - `legacy/` — предложенный патч для устранения утечки в прежнем коде.
 - `PLAN.md` — перечень заданий и план выполнения. [План](PLAN.md)
 - `VERIFICATION.md` — формальные доказательства, результаты Z3, выявленные дефекты и варианты исправления. [Верификация](VERIFICATION.md)
 
 ## Сборка и запуск
 
-Нужны компилятор C++20, компилятор C для PicoSAT, CMake 3.24 или новее и библиотека Z3 с заголовком `z3++.h`. В Debian и Ubuntu заголовок и библиотеку предоставляет пакет `libz3-dev`. CMake использует установленный Google Test, а при его отсутствии скачивает зафиксированную ревизию. CMake скачивает PicoSAT 965 и проверяет SHA-256 архива. Прямые тесты прежних функций по умолчанию скачивают исходники по указанному в CMake SHA.
+Нужны компилятор C++20, компилятор C для PicoSAT, CMake 3.24 или новее и библиотека Z3 с заголовком `z3++.h`. В Debian и Ubuntu заголовок и библиотеку предоставляет пакет `libz3-dev`. CMake проверяет SHA-256 архива PicoSAT 965 из репозитория и распаковывает его локально. CMake использует установленный Google Test, а при его отсутствии скачивает зафиксированную ревизию. Прямые тесты прежних функций по умолчанию скачивают исходники по указанному в CMake SHA.
 
 ```bash
-cmake -S . -B build
-cmake --build build --parallel
+cmake -S . -B build &&
+cmake --build build --parallel &&
 ctest --test-dir build --output-on-failure
 ```
 
-Для установки Z3 вне системных путей передайте `-DZ3_INCLUDE_DIR=/путь/к/include` и `-DZ3_LIBRARY=/путь/к/libz3.so`. Для сборки только CLI используйте `-DBUILD_TESTING=OFF`. Для тестов самого верификатора используйте `-DVFY_LEGACY_TESTS=OFF`. Переменные `FETCHCONTENT_SOURCE_DIR_GOOGLETEST`, `FETCHCONTENT_SOURCE_DIR_LEGACY_CAS` и `FETCHCONTENT_SOURCE_DIR_PICOSAT_SOURCE` принимают пути к локальным копиям зависимостей.
+Для установки Z3 вне системных путей передайте `-DZ3_INCLUDE_DIR=/путь/к/include` и `-DZ3_LIBRARY=/путь/к/libz3.so`. Для сборки только CLI используйте `-DBUILD_TESTING=OFF`. Для тестов самого верификатора используйте `-DVFY_LEGACY_TESTS=OFF`. Для сборки тестов без сети укажите пути к локальным копиям Google Test и старой библиотеки через `FETCHCONTENT_SOURCE_DIR_GOOGLETEST` и `FETCHCONTENT_SOURCE_DIR_LEGACY_CAS`.
 
 ```bash
 ./build/vfy examples/derivative.vfy

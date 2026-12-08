@@ -26,7 +26,7 @@ endif()
 
 include(FetchContent)
 FetchContent_Declare(picosat_source
-    URL https://fmv.jku.at/picosat/picosat-965.tar.gz
+    URL "${CMAKE_CURRENT_SOURCE_DIR}/third_party/picosat-965.tar.gz"
     URL_HASH SHA256=15169b4f28ba8f628f353f6f75a100845cdef4a2244f101a02b6e5a26e46a754
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(picosat_source)
