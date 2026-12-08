@@ -15,8 +15,15 @@
       --line: #c7d7cd;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100dvh; display: grid; align-content: center; padding: 1.25rem; }
-    main, nav { width: min(100%, 55rem); margin: 0 auto; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      padding: 1.25rem;
+    }
+    main, nav { width: min(100%, 55rem); min-width: 0; margin: 0 auto; }
     section {
       min-height: 24rem;
       padding: clamp(1.25rem, 5vw, 3.5rem);
@@ -36,6 +43,9 @@
     nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0 0; }
     button { font: inherit; background: var(--paper); border: 1px solid var(--green); color: var(--green); padding: .35rem .7rem; }
     button:disabled { opacity: .45; }
+    @media (max-width: 32rem) {
+      th, td { padding: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
+    }
     @media print {
       body { display: block; padding: 0; }
       nav { display: none; }
