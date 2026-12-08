@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Верификатор VFY</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 18px/1.45 system-ui, sans-serif;
+      color: #17283b;
+      background: #e8eee8;
+      --paper: #fcfcf6;
+      --green: #16543e;
+      --line: #c7d7cd;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; align-content: center; padding: 1.25rem; }
+    main, nav { width: min(100%, 55rem); margin: 0 auto; }
+    section {
+      min-height: 24rem;
+      padding: clamp(1.25rem, 5vw, 3.5rem);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-left: .4rem solid var(--green);
+    }
+    h1, h2 { font: 600 clamp(1.65rem, 5vw, 3rem)/1.08 Georgia, serif; margin: 0 0 1.2rem; }
+    section > p { max-width: 39rem; }
+    ul { padding-left: 1.25rem; }
+    li + li { margin-top: .5rem; }
+    code, pre { font-family: ui-monospace, monospace; }
+    pre { overflow: auto; padding: 1rem; background: #eaf3ec; font-size: .85rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+    strong, a { color: var(--green); }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 0 0; }
+    button { font: inherit; background: var(--paper); border: 1px solid var(--green); color: var(--green); padding: .35rem .7rem; }
+    button:disabled { opacity: .45; }
+    @media print {
+      body { display: block; padding: 0; }
+      nav { display: none; }
+      main { width: auto; }
+      section[hidden], section { display: block; break-after: page; min-height: 0; border: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Верификатор программ VFY</h1>
+      <p>Логика Хоара, слабейшее предусловие и проверка условий корректности в Z3.</p>
+      <p>Демонстрация на алгоритме Евклида, производной многочлена и сокращении дроби.</p>
+    </section>
+    <section hidden>
+      <h2>От тройки Хоара к запросу</h2>
+      <p><code>{P} c {Q}</code> утверждает, что всякое нормальное завершение <code>c</code> из состояния <code>P</code> удовлетворяет <code>Q</code>.</p>
+      <pre>wp(x := e, Q) = Def(e) ∧ Q[e/x]
+wp(c₁; c₂, Q) = wp(c₁, wp(c₂, Q))
+Main = P → wp(c, Q)</pre>
+      <p>Решатель ищет модель отрицания каждого VC. UNSAT доказывает условие, SAT показывает нарушающее состояние.</p>
+    </section>
+    <section hidden>
+      <h2>Почему условие цикла требует инварианта</h2>
+      <pre>while (x &gt; 0)
+invariant x &gt;= 0;
+{ x := x - 1; }</pre>
+      <ul>
+        <li>На входе требуем <code>x ≥ 0</code>.</li>
+        <li>Для итерации из <code>x &gt; 0</code> следует <code>x−1 ≥ 0</code>.</li>
+        <li>При выходе <code>x ≥ 0 ∧ x ≤ 0</code> даёт <code>x = 0</code>.</li>
+      </ul>
+      <p>Проверяется частичная корректность. Для завершения можно отдельно доказать убывание неотрицательного варианта <code>x</code>.</p>
+    </section>
+    <section hidden>
+      <h2>Что доказывают примеры</h2>
+      <table>
+        <thead><tr><th>Алгоритм</th><th>Инвариант</th><th>Z3</th></tr></thead>
+        <tbody>
+          <tr><td>НОД</td><td>Множество общих делителей сохраняется</td><td><strong>PROVED</strong></td></tr>
+          <tr><td>Производная</td><td>Обработанные коэффициенты верны</td><td><strong>PROVED</strong></td></tr>
+          <tr><td>Сокращение</td><td>Евклид вычисляет общий множитель</td><td><strong>PROVED</strong></td></tr>
+        </tbody>
+      </table>
+      <p>Леммы о делении и конечные экземпляры кванторов помогают Z3 доказать эти VC для исходных областей значений.</p>
+    </section>
+    <section hidden>
+      <h2>Контрпример в терминале</h2>
+      <pre>./build/vfy examples/broken/gcd.vfy
+
+Вердикт: FAILED
+VC #1 [Main] SAT
+Модель: a = 1, b = 2</pre>
+      <p>Ошибочный алгоритм выбирает ненулевое <code>b</code>. Два не делит один, поэтому постусловие нарушено.</p>
+      <p>CLI показывает исходную строку, тип VC и сохраняет модель в TXT.</p>
+    </section>
+    <section hidden>
+      <h2>Кросс-проверка и ограничения</h2>
+      <pre>./build/vfy --cross-check examples/flags.vfy
+VC #1 [Main] UNSAT (PicoSAT: UNSAT)</pre>
+      <p>Флаги <code>a = 0</code> и <code>b = 0</code> независимы. Z3 проверяет целочисленную формулу, PicoSAT проверяет её пропозициональную КНФ.</p>
+      <p>Для произвольных кванторов и нелинейной арифметики возможен UNKNOWN с объяснением от решателя.</p>
+      <p><a href="DEMO.md">Сценарий запуска и API</a> · <a href="../VERIFICATION.md">Доказательства и измерения</a></p>
+    </section>
+  </main>
+  <nav aria-label="Навигация по слайдам">
+    <button id="prev" type="button">Назад</button>
+    <output id="position" aria-live="polite"></output>
+    <button id="next" type="button">Далее</button>
+  </nav>
+  <script>
+    const slides = Array.from(document.querySelectorAll("main > section"));
+    const previous = document.querySelector("#prev");
+    const next = document.querySelector("#next");
+    const position = document.querySelector("#position");
+    let index = 0;
+
+    function showSlide(requested) {
+      index = Math.max(0, Math.min(requested, slides.length - 1));
+      slides.forEach(function (slide, i) { slide.hidden = i !== index; });
+      previous.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+      position.value = (index + 1) + " / " + slides.length;
+    }
+
+    previous.addEventListener("click", function () { showSlide(index - 1); });
+    next.addEventListener("click", function () { showSlide(index + 1); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight") showSlide(index + 1);
+      if (event.key === "ArrowLeft") showSlide(index - 1);
+    });
+    showSlide(0);
+  </script>
+</body>
+</html>
