@@ -9,10 +9,14 @@ const verifier = await createVerifier({ locateFile: filename => resolve(dist, fi
 
 for (const name of ['gcd', 'gcd_rational', 'derivative', 'simplify', 'quotient', 'flags']) {
     const source = await readFile(resolve(dist, 'examples', name + '.vfy'), 'utf8');
-    const result = verifier.verify(source, 20000000, true);
+    // Проверяем сокращение дроби и с минимальным лимитом из настроек сайта.
+    const budget = name === 'simplify' ? 2_000_000 : 20_000_000;
+    const started = performance.now();
+    const result = verifier.verify(source, budget, true);
+    const elapsed = Math.round(performance.now() - started);
     assert.equal(result.verdict, 'PROVED', name + ': ' + (result.output || JSON.stringify(result.error)));
     if (name === 'flags') assert.equal(result.conditions[0].crossCheck, 'UNSAT');
-    console.log(name + ': ' + result.verdict);
+    console.log(name + ': ' + result.verdict + ' (' + elapsed + ' ms)');
 }
 
 for (const name of ['gcd', 'derivative', 'simplify']) {
