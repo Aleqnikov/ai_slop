@@ -227,7 +227,11 @@ function modelCard(condition) {
     return card;
 }
 
-function showResult(result, elapsed) {
+function formatDuration(ms) {
+    return ms < 1000 ? Math.round(ms) + ' мс' : (ms / 1000).toFixed(1) + ' с';
+}
+
+function showResult({ result, verificationMs, initializationMs }) {
     clearResult();
     if (result.error) {
         showError(result.error);
@@ -235,8 +239,11 @@ function showResult(result, elapsed) {
     }
 
     const [tone, icon, title, description] = outcomes[result.verdict];
-    const duration = elapsed < 1000 ? Math.round(elapsed) + ' мс' : (elapsed / 1000).toFixed(1) + ' с';
-    showSummary(tone, icon, title, description + ' · ' + duration);
+    const summary = [description, 'Проверка ' + formatDuration(verificationMs)];
+    if (initializationMs !== undefined) {
+        summary.push('Загрузка WebAssembly ' + formatDuration(initializationMs));
+    }
+    showSummary(tone, icon, title, summary.join(' · '));
     const stats = element('div', 'stats');
     for (const [status, caption] of [['UNSAT', 'Доказано'], ['SAT', 'Опровергнуто'], ['UNKNOWN', 'Неизвестно']]) {
         const count = result.conditions.filter(condition => condition.status === status).length;
@@ -292,7 +299,7 @@ function startRun() {
                 clearTimeout(activeRun.timer);
                 activeRun = undefined;
                 setRunning(false);
-                showResult(data.result, data.elapsed);
+                showResult(data);
             });
             worker.addEventListener('error', event => {
                 stopWorker();

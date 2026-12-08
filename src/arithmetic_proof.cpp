@@ -1,5 +1,6 @@
 #include "arithmetic_proof.hpp"
 
+#include <algorithm>
 #include <unordered_set>
 #include <vector>
 
@@ -187,6 +188,37 @@ void add_abstract_assertions(z3::solver& solver, const z3::expr_vector& assertio
     for (auto assertion : assertions) solver.add(assertion.substitute(originals, replacements));
 }
 
+bool add_candidate_products(std::vector<z3::expr>& candidates,
+                            const std::vector<z3::expr>& denominators,
+                            std::unordered_set<unsigned>& chosen) {
+    // Для сокращения дробей полезны произведения кандидата и делителя.
+    constexpr std::size_t max_candidates = 64;
+    const auto simple_count = candidates.size();
+    if (simple_count > max_candidates || denominators.size() > max_candidates) return false;
+    for (const auto& divisor : denominators) {
+        for (std::size_t i = 0; i < simple_count; ++i) {
+            const auto factor = (divisor * candidates[i]).simplify();
+            if (chosen.insert(factor.id()).second) candidates.push_back(factor);
+            if (candidates.size() > max_candidates) return false;
+        }
+    }
+    return true;
+}
+
+bool check_instances(z3::solver& proof, const z3::expr& normal,
+                     const std::vector<z3::expr>& candidates) {
+    const auto expanded = instantiate(normal, candidates).simplify();
+    Terms expanded_terms;
+    collect_terms(expanded_terms, expanded, false);
+    if (expanded_terms.quantified || expanded_terms.ordered.size() > 4096) return false;
+
+    z3::expr_vector assertions(proof.ctx());
+    assertions.push_back(expanded);
+    add_local_facts(assertions, expanded_terms);
+    add_abstract_assertions(proof, assertions);
+    return proof.check() == z3::unsat;
+}
+
 } // namespace
 
 void add_division_bounds(z3::solver& solver, const z3::expr& query) {
@@ -213,45 +245,50 @@ bool prove_arithmetic(z3::context& context, const z3::expr& query,
     const auto normal = negation_normal_form(query, false);
     Terms terms;
     collect_terms(terms, normal, false);
-    std::vector<z3::expr> candidates{context.int_val(1)}, denominators;
-    std::unordered_set<unsigned> chosen, denominator_ids;
-    chosen.insert(candidates[0].id());
+    const auto one = context.int_val(1);
+    std::vector<z3::expr> denominators;
+    std::unordered_set<unsigned> denominator_ids;
     for (const auto& term : terms.ordered) {
-        if (term.is_const() && term.is_int() && !term.is_numeral() && chosen.insert(term.id()).second) {
-            candidates.push_back(term);
-        }
         if (operation(term, Z3_OP_IDIV) && denominator_ids.insert(term.arg(1).id()).second) {
             denominators.push_back(term.arg(1));
         }
     }
-    // Для сокращения дробей полезны произведения кандидата и делителя.
-    // Бюджет ограничивает размер эвристического запроса, область входов не меняется.
-    constexpr std::size_t max_candidates = 64;
-    const auto simple_count = candidates.size();
-    if (simple_count > max_candidates || denominators.size() > max_candidates) return false;
-    for (const auto& divisor : denominators) {
-        for (std::size_t i = 0; i < simple_count; ++i) {
-            const auto factor = (divisor * candidates[i]).simplify();
-            if (chosen.insert(factor.id()).second) candidates.push_back(factor);
-            if (candidates.size() > max_candidates) return false;
+
+    // Начинаем с делителей из запроса. Для них обычно уже есть нужные
+    // леммы, а меньше экземпляров forall означает меньше работы для Z3.
+    const auto initial_budget = timeout_ms == 0 ? std::min(resource_limit / 4, 500'000u) : 0u;
+    if (initial_budget != 0 && !denominators.empty()) {
+        std::vector<z3::expr> divisors{one};
+        std::unordered_set<unsigned> chosen{one.id()};
+        for (const auto& term : terms.ordered) {
+            if (is_div_or_mod(term) && chosen.insert(term.arg(1).id()).second) {
+                divisors.push_back(term.arg(1));
+            }
+        }
+        if (add_candidate_products(divisors, denominators, chosen)) {
+            auto tactic = z3::tactic(context, "elim-term-ite") & z3::tactic(context, "smt");
+            auto proof = tactic.mk_solver();
+            proof.set("rlimit", initial_budget);
+            if (check_instances(proof, normal, divisors)) return true;
+            resource_limit -= initial_budget;
         }
     }
 
-    const auto expanded = instantiate(normal, candidates).simplify();
-    Terms expanded_terms;
-    collect_terms(expanded_terms, expanded, false);
-    if (expanded_terms.quantified || expanded_terms.ordered.size() > 4096) return false;
+    std::vector<z3::expr> candidates{one};
+    std::unordered_set<unsigned> chosen{one.id()};
+    for (const auto& term : terms.ordered) {
+        if (term.is_const() && term.is_int() && !term.is_numeral() && chosen.insert(term.id()).second) {
+            candidates.push_back(term);
+        }
+    }
+    if (!add_candidate_products(candidates, denominators, chosen)) return false;
 
-    z3::expr_vector assertions(context);
-    assertions.push_back(expanded);
-    add_local_facts(assertions, expanded_terms);
     // Автоматическая стратегия Z3 может запускать тактики с собственным
     // таймером. При лимите операций используем однопоточную SMT-тактику.
     auto proof = resource_limit == 0 ? z3::solver(context) : z3::tactic(context, "smt").mk_solver();
     if (timeout_ms != 0) proof.set("timeout", timeout_ms);
     if (resource_limit != 0) proof.set("rlimit", resource_limit);
-    add_abstract_assertions(proof, assertions);
-    return proof.check() == z3::unsat;
+    return check_instances(proof, normal, candidates);
 }
 
 } // namespace vfy
