@@ -203,6 +203,9 @@ select {
     #open-file span { display: none; }
     .workspace-footer { flex-wrap: wrap; }
 }
+@media (max-width: 24rem) {
+    .topnav .reference-link { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
     .summary.running .summary-icon { animation: none; }
 }

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="Выведите инвариант цикла и проверьте его в VFY Studio.">
+  <title>Лаборатория инвариантов · VFY Studio</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./invariants.css">
+  <script type="module" src="./invariants.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" href="./" aria-label="VFY Studio, главная">
+        <span class="brand-symbol" aria-hidden="true">⊢</span>
+        <span>VFY<span class="brand-rest"> Studio</span></span>
+      </a>
+      <nav class="topnav" aria-label="Навигация">
+        <a href="./#workspace">Редактор</a>
+        <a class="current-link" aria-current="page" href="./invariants.html">Инварианты</a>
+      </nav>
+      <a class="repo-link" href="https://github.com/Aleqnikov/ai_slop" target="_blank" rel="noopener noreferrer">
+        <span aria-hidden="true">&lt;/&gt;</span> GitHub
+      </a>
+    </div>
+  </header>
+
+  <main class="frame lab">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Лаборатория инвариантов</h1>
+        <p>Задайте приращение. Сайт выведет формулу суммы, а Z3 проверит её для любого <var>n</var> ≥ 0.</p>
+      </div>
+      <div class="engine-note"><span class="engine-dot" aria-hidden="true"></span> C++ · WebAssembly</div>
+    </section>
+
+    <div class="lab-grid">
+      <form class="lab-card lab-input" id="invariant-form" novalidate>
+        <h2>Что прибавляет цикл</h2>
+        <label for="increment">Приращение на шаге <var>i</var></label>
+        <div class="polynomial-input">
+          <span aria-hidden="true">P(i) =</span>
+          <input id="increment" name="increment" type="text" value="3i + 2" maxlength="80" spellcheck="false"
+            autocomplete="off" autocapitalize="off" aria-describedby="increment-help increment-error">
+        </div>
+        <p class="lab-help" id="increment-help">Целые коэффициенты и степени до <span class="math-inline">i³</span>. Запись <code>i^3</code> тоже работает.</p>
+        <div class="lab-examples" role="group" aria-label="Примеры приращений">
+          <button class="button button-quiet" type="button" data-polynomial="2i − 1">2i − 1</button>
+          <button class="button button-quiet" type="button" data-polynomial="i²">i²</button>
+          <button class="button button-quiet" type="button" data-polynomial="i³">i³</button>
+        </div>
+        <p class="lab-error" id="increment-error" role="alert" hidden></p>
+        <div class="loop-sketch">
+          <p>Начинаем с <span class="math-inline">s = 0</span>.</p>
+          <p>Для каждого <span class="math-inline">i</span> от 1 до <span class="math-inline">n</span> прибавляем <span class="math-inline">P(i)</span> к <span class="math-inline">s</span>.</p>
+        </div>
+        <button class="button button-primary lab-submit" type="submit" id="derive">Найти инвариант <span aria-hidden="true">→</span></button>
+      </form>
+
+      <div class="lab-card lab-empty" id="proof-empty" hidden>
+        <h2>Формула и доказательство</h2>
+        <p>Найдите инвариант, чтобы увидеть проверку начала, шага и выхода из цикла.</p>
+      </div>
+      <section class="lab-proof" id="proof-result" aria-labelledby="formula-label" hidden>
+        <div class="formula-card">
+          <div class="formula-header">
+            <h2 id="formula-label">Инвариант цикла</h2>
+            <span class="formula-state" id="proof-state" role="status"></span>
+          </div>
+          <p class="formula-main" id="invariant"></p>
+          <p class="formula-exit">При выходе <span class="math-inline">i = n</span> <span aria-hidden="true">→</span> <strong id="postcondition"></strong></p>
+          <div class="formula-evaluation">
+            <label for="sum-index">Подставить n</label>
+            <input id="sum-index" type="text" inputmode="numeric" maxlength="12" value="10">
+            <output id="sum-value" for="sum-index" aria-live="polite"></output>
+          </div>
+        </div>
+
+        <ol class="proof-steps" aria-label="Условия корректности" id="proof-steps">
+          <li data-kind="Main"><h3>Начало</h3><p>При i = 0 и s = 0 инвариант верен.</p><span class="status-label"></span></li>
+          <li data-kind="LoopPreservation"><h3>Шаг цикла</h3><p>Прибавление P(i + 1) сохраняет равенство.</p><span class="status-label"></span></li>
+          <li data-kind="LoopExit"><h3>Выход</h3><p>Когда i = n, из инварианта следует формула суммы.</p><span class="status-label"></span></li>
+        </ol>
+        <p class="lab-error" id="proof-error" role="alert" hidden></p>
+
+        <details class="lab-card lab-disclosure">
+          <summary>Как получена формула</summary>
+          <p>Сайт ищет многочлен <span class="math-inline">F(i)</span>, для которого <span class="math-inline">F(0) = 0</span> и <span class="math-inline">F(i) − F(i − 1) = D · P(i)</span>. Тогда после <var>i</var> шагов <span class="math-inline">D · s = F(i)</span>.</p>
+          <p id="derived-polynomials" class="derived-polynomials"></p>
+          <p>Коэффициенты находятся от старшей степени к младшей с помощью биномиального разложения. Масштаб <var>D</var> позволяет записать инвариант с целыми коэффициентами.</p>
+        </details>
+        <details class="lab-card lab-disclosure">
+          <summary>Программа и контракт VFY</summary>
+          <pre class="lab-source"><code id="sum-source"></code></pre>
+          <div class="lab-downloads">
+            <a class="button button-outline" id="download-sum" download="sum.vfy">Скачать .vfy</a>
+            <a class="button button-outline" href="./#workspace">Открыть редактор</a>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

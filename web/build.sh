@@ -44,6 +44,7 @@ emcmake "$cmake_bin" -S "$root" -B "$build_root/vfy-build" \
 dist="$build_root/dist"
 mkdir -p "$dist/examples/broken"
 cp "$root/web/"{index.html,style.css,app.js,worker.js} "$dist/"
+cp "$root/web/"{invariants.html,invariants.css,invariants.mjs,sum-invariant.mjs} "$dist/"
 cp "$build_root/vfy-build/"{vfy.mjs,vfy.wasm} "$dist/"
 cp "$root/examples/"*.vfy "$dist/examples/"
 cp "$root/examples/broken/"*.vfy "$dist/examples/broken/"
