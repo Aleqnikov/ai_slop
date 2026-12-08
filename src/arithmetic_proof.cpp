@@ -199,7 +199,8 @@ void add_division_bounds(z3::solver& solver, const z3::expr& query) {
     }
 }
 
-bool prove_arithmetic(z3::context& context, const z3::expr& query, unsigned timeout_ms) {
+bool prove_arithmetic(z3::context& context, const z3::expr& query,
+                      unsigned timeout_ms, unsigned resource_limit) {
     Terms original;
     collect_terms(original, query, true);
     if (!original.quantified) return false;
@@ -245,7 +246,8 @@ bool prove_arithmetic(z3::context& context, const z3::expr& query, unsigned time
     assertions.push_back(expanded);
     add_local_facts(assertions, expanded_terms);
     z3::solver proof(context);
-    proof.set("timeout", timeout_ms);
+    if (timeout_ms != 0) proof.set("timeout", timeout_ms);
+    if (resource_limit != 0) proof.set("rlimit", resource_limit);
     add_abstract_assertions(proof, assertions);
     return proof.check() == z3::unsat;
 }

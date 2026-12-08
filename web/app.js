@@ -302,7 +302,7 @@ function startRun() {
         worker.postMessage({
             id,
             source: source.value,
-            timeout: Number(byId('timeout').value),
+            budget: Number(byId('budget').value),
             crossCheck: byId('cross-check').checked
         });
     } catch (error) {

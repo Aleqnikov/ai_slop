@@ -9,7 +9,7 @@ const verifier = await createVerifier({ locateFile: filename => resolve(dist, fi
 
 for (const name of ['gcd', 'gcd_rational', 'derivative', 'simplify', 'quotient', 'flags']) {
     const source = await readFile(resolve(dist, 'examples', name + '.vfy'), 'utf8');
-    const result = verifier.verify(source, 15000, true);
+    const result = verifier.verify(source, 20000000, true);
     assert.equal(result.verdict, 'PROVED', name + ': ' + (result.output || JSON.stringify(result.error)));
     if (name === 'flags') assert.equal(result.conditions[0].crossCheck, 'UNSAT');
     console.log(name + ': ' + result.verdict);
@@ -17,7 +17,7 @@ for (const name of ['gcd', 'gcd_rational', 'derivative', 'simplify', 'quotient',
 
 for (const name of ['gcd', 'derivative', 'simplify']) {
     const source = await readFile(resolve(dist, 'examples/broken', name + '.vfy'), 'utf8');
-    const result = verifier.verify(source, 15000, false);
+    const result = verifier.verify(source, 20000000, false);
     assert.equal(result.verdict, 'FAILED', name + ': ' + (result.output || JSON.stringify(result.error)));
     const failure = result.conditions.find(condition => condition.status === 'SAT');
     assert.ok(failure?.line > 0 && failure.values.length > 0, name + ': отсутствует модель SAT');
@@ -25,7 +25,7 @@ for (const name of ['gcd', 'derivative', 'simplify']) {
     console.log('broken/' + name + ': ' + result.verdict);
 }
 
-const invalid = verifier.verify('function', 1000, false);
+const invalid = verifier.verify('function', 2000000, false);
 assert.equal(invalid.error.stage, 'Parser');
 assert.equal(invalid.error.line, 1);
 console.log('Некорректный исходник: диагностика Parser.');
@@ -33,4 +33,4 @@ console.log('Некорректный исходник: диагностика P
 const gcd = await readFile(resolve(dist, 'examples/gcd.vfy'), 'utf8');
 const shortRun = verifier.verify(gcd, 1, false);
 assert.ok(['PROVED', 'UNKNOWN'].includes(shortRun.verdict), JSON.stringify(shortRun.error));
-console.log('Короткий таймаут: ' + shortRun.verdict);
+console.log('Минимальный лимит: ' + shortRun.verdict);

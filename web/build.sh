@@ -38,8 +38,7 @@ if [[ ! -f "$z3_install/lib/cmake/z3/Z3Config.cmake" ]]; then
 fi
 
 emcmake "$cmake_bin" -S "$root" -B "$build_root/vfy-build" \
-    -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-    -DZ3_DIR="$z3_install/lib/cmake/z3"
+    -DCMAKE_BUILD_TYPE=Release -DZ3_DIR="$z3_install/lib/cmake/z3"
 "$cmake_bin" --build "$build_root/vfy-build" --target vfy_web --parallel "$jobs"
 
 dist="$build_root/dist"

@@ -39,6 +39,7 @@ struct SolverResult {
 struct SolverOptions {
     unsigned timeout_ms = 3000; // 0 отключает ограничение времени.
     bool cross_check = false;
+    unsigned resource_limit = 0; // 0 отключает лимит внутренних операций Z3.
 };
 
 // nullopt означает, что VC выходит за пределы фрагмента независимых флагов.

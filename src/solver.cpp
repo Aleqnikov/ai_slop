@@ -328,9 +328,11 @@ std::vector<SolverResult> check_conditions(const std::vector<VerificationConditi
             solver.add(query);
             add_division_bounds(solver, query);
             const auto started = std::chrono::steady_clock::now();
-            const auto proof_budget = options.timeout_ms == 0 ? 2000u
+            const auto proof_budget = options.timeout_ms == 0
+                ? (options.resource_limit == 0 ? 2000u : 0u)
                 : std::max(1u, options.timeout_ms - options.timeout_ms / 3);
-            const bool proved = prove_arithmetic(context, query, proof_budget);
+            const bool proved = prove_arithmetic(context, query, proof_budget, options.resource_limit);
+            if (options.resource_limit != 0) solver.set("rlimit", options.resource_limit);
             if (options.timeout_ms != 0) {
                 const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - started).count();

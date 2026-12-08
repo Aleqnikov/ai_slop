@@ -91,7 +91,7 @@ val diagnostic(const std::string& stage, const char* message, vfy::SourceLocatio
 
 // Запускает тот же конвейер, что и CLI. Вход и отчёт живут только
 // в виртуальной файловой системе WebAssembly внутри Web Worker.
-val verify(const std::string& source, unsigned timeout, bool cross_check) {
+val verify(const std::string& source, unsigned resource_limit, bool cross_check) {
     constexpr auto filename = "editor.vfy";
     try {
         std::ofstream input(filename, std::ios::binary);
@@ -100,7 +100,10 @@ val verify(const std::string& source, unsigned timeout, bool cross_check) {
         if (!input) throw std::runtime_error("Не удалось записать исходник во временный файл");
 
         vfy::VerifierOptions options;
-        options.solver = {timeout, cross_check};
+        // Лимит rlimit работает и в однопоточном Z3. Таймер Z3
+        // требует отдельного системного потока.
+        const unsigned budget = resource_limit == 0 ? 20'000'000u : resource_limit;
+        options.solver = {0, cross_check, budget};
         std::ostringstream output;
         const auto verified = vfy::verify_file(filename, output, options);
 

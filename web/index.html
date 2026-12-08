@@ -70,12 +70,11 @@
           </button>
         </div>
         <div id="settings" class="settings" hidden>
-          <label class="setting-row" for="timeout">Время на условие
-            <select id="timeout">
-              <option value="1000">1 с</option>
-              <option value="3000">3 с</option>
-              <option value="8000" selected>8 с</option>
-              <option value="15000">15 с</option>
+          <label class="setting-row" for="budget">Лимит работы Z3
+            <select id="budget">
+              <option value="2000000">Быстрый</option>
+              <option value="20000000" selected>Обычный</option>
+              <option value="80000000">Расширенный</option>
             </select>
           </label>
           <label class="setting-row" for="cross-check">Сверять булевы условия с PicoSAT

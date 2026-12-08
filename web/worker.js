@@ -3,7 +3,7 @@ import createVerifier from './vfy.mjs';
 let modulePromise;
 
 self.addEventListener('message', async ({ data }) => {
-    const { id, source, timeout, crossCheck } = data;
+    const { id, source, budget, crossCheck } = data;
     const started = performance.now();
 
     try {
@@ -12,7 +12,7 @@ self.addEventListener('message', async ({ data }) => {
         });
         const verifier = await modulePromise;
         self.postMessage({ id, phase: 'ready' });
-        const result = verifier.verify(source, timeout, crossCheck);
+        const result = verifier.verify(source, budget, crossCheck);
         self.postMessage({ id, phase: 'done', result, elapsed: performance.now() - started });
     } catch (error) {
         modulePromise = undefined;
