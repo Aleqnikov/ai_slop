@@ -117,7 +117,7 @@ function verifySum() {
                 }
             });
         }
-        worker.postMessage({ id, source: sum.source, budget: 20_000_000, crossCheck: false });
+        worker.postMessage({ id, source: sum.source, budget: 2_000_000, crossCheck: false });
     } catch (error) {
         workerError(String(error));
     }

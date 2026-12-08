@@ -80,13 +80,15 @@ export function deriveSum(expression) {
     const scaled = (variable, separator) => scale === 1n ? variable : scale + separator + variable;
     const equality = (accumulator, counter, vfy = false) =>
         scaled(accumulator, vfy ? ' * ' : '') + ' = ' + polynomialText(coefficients, counter, vfy);
+    // При инварианте i <= n условие i != n эквивалентно i < n. Так
+    // отрицание условия даёт решателю явное равенство счётчика и n.
     const source = `function sum(n: int) -> int
 requires n >= 0;
 ensures ${equality('result', 'n', true)};
 {
     var i: int := 0;
     var s: int := 0;
-    while (i < n)
+    while (i != n)
     invariant 0 <= i && i <= n && ${equality('s', 'i', true)};
     {
         i := i + 1;

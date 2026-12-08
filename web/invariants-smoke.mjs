@@ -15,6 +15,7 @@ const cases = [
     ['-3 * i + 4 - i²', '3s = −i³ − 6i² + 7i', i => -3n * i + 4n - i ** 2n],
     ['i³ - i^3', 's = 0', () => 0n],
     ['-5', 's = −5i', () => -5n],
+    ['-26 + 91i - 76i² - 3i³', '12s = −9i⁴ − 322i³ + 81i² + 82i', i => -26n + 91n * i - 76n * i ** 2n - 3n * i ** 3n],
     ['999999i³', '4s = 999999i⁴ + 1999998i³ + 999999i²', i => 999999n * i ** 3n]
 ];
 
@@ -26,7 +27,7 @@ for (const [input, expectedInvariant, step] of cases) {
         if (i > 0n) expected += step(i);
         assert.equal(evaluateSum(sum, i), expected, input + ', n=' + i);
     }
-    const result = verifier.verify(sum.source, 20_000_000, false);
+    const result = verifier.verify(sum.source, 50_000, false);
     assert.equal(result.verdict, 'PROVED', result.output || JSON.stringify(result.error));
     assert.deepEqual(result.conditions.map(({ kind, status }) => [kind, status]), [
         ['Main', 'UNSAT'], ['LoopPreservation', 'UNSAT'], ['LoopExit', 'UNSAT']
