@@ -39,7 +39,7 @@ python3 -m http.server 3000 --directory build-web/dist
 - `web/` — редактор, Web Worker и привязка WebAssembly к C++-библиотеке.
 - `src/` — лексер, парсер, семантический анализ, верификация, адаптер Z3, обработчик результатов и CLI.
 - `examples/` — корректные примеры VFY, три намеренно ошибочные версии и пример булевой кросс-проверки.
-- `docs/` — [логика Хоара](docs/HOARE.md), [сценарий и API](docs/DEMO.md), [презентация](docs/slides.html). Откройте скачанный HTML в браузере для показа слайдов.
+- `docs/` — [руководство по VFY Studio](docs/wiki/Home.asciidoc), [логика Хоара](docs/HOARE.md), [сценарий и API](docs/DEMO.md), [презентация](docs/slides.html). Откройте скачанный HTML в браузере для показа слайдов.
 - `tests/` — модульные, сквозные и прямые тесты прежних C++-функций.
 - `third_party/` — оригинальный архив исходников PicoSAT 965 и его лицензия. [PicoSAT](https://fmv.jku.at/picosat/) · [Лицензия](third_party/PicoSAT-LICENSE.txt)
 - `legacy/` — предложенный патч для устранения утечки в прежнем коде.
