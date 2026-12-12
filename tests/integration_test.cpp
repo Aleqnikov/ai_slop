@@ -165,6 +165,26 @@ TEST(Z3Adapter, ResolvesSymbolicQuotientBoundsForNegativeInputs) {
                   "ensures b*result<=a && a<b*(result+1); {return a div b;}");
 }
 
+TEST(Z3Adapter, DoesNotCancelRoundedQuotients) {
+    // Только одно из двух делений точное. Проверяем оба порядка.
+    for (const auto* inputs : {"a=2 && b=3", "a=3 && b=2"}) {
+        const auto results = solve("function f(a:int,b:int) -> int requires "s + inputs +
+                                   "; ensures forall(k:int). k=2 -> (a div k)*b = a*(b div k);"
+                                   " {return 0;}");
+        ASSERT_EQ(results.size(), 1u);
+        EXPECT_EQ(results[0].status, SolverStatus::Sat) << inputs;
+        EXPECT_TRUE(results[0].counterexample);
+    }
+}
+
+TEST(Z3Adapter, AllowsUnitDivisorOfAnExactQuotient) {
+    const auto results = solve("function f(a:int,b:int) -> int requires a=6 && b=2;"
+                               "ensures forall(d:int). d>0 -> result%d!=0 || b%(b*d)!=0;"
+                               "{return a div b;}");
+    ASSERT_EQ(results[0].status, SolverStatus::Sat);
+    EXPECT_TRUE(results[0].counterexample);
+}
+
 TEST(Z3Adapter, ChecksCounterexampleWithExactModuloSemantics) {
     const auto statuses = solve("function f(a:int) -> int requires a=6;"
                                 "ensures forall(d:int). d>0 -> result%d=0; {return a;}");
