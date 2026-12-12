@@ -38,3 +38,10 @@ const gcd = await readFile(resolve(dist, 'examples/gcd.vfy'), 'utf8');
 const shortRun = verifier.verify(gcd, 1, false);
 assert.ok(['PROVED', 'UNKNOWN'].includes(shortRun.verdict), JSON.stringify(shortRun.error));
 console.log('Минимальный лимит: ' + shortRun.verdict);
+
+// Редактор повторно использует тот же модуль, в том числе после исчерпания лимита.
+const simplify = await readFile(resolve(dist, 'examples/simplify.vfy'), 'utf8');
+const retry = verifier.verify(simplify, 2_000_000, false);
+assert.equal(retry.verdict, 'PROVED', retry.output || JSON.stringify(retry.error));
+assert.equal(retry.conditions.find(vc => vc.kind === 'LoopExit')?.status, 'UNSAT');
+console.log('Повторная проверка simplify: ' + retry.verdict);

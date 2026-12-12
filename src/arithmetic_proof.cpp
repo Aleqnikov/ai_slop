@@ -1,6 +1,7 @@
 #include "arithmetic_proof.hpp"
 
 #include <algorithm>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -135,6 +136,8 @@ void add_divisibility_facts(z3::expr_vector& facts, const z3::expr& remainder) {
         } else {
             const auto factor = b * divisor;
             facts.push_back(z3::implies(guard && divides(a, b), divides(a, factor) == is_divisible));
+            // При d > 1 число b лежит строго между 0 и b*d.
+            facts.push_back(z3::implies(b > 0 && divisor > 1, !divides(b, factor)));
             add_sign_lemma(facts, a, factor);
         }
     }
@@ -143,6 +146,7 @@ void add_divisibility_facts(z3::expr_vector& facts, const z3::expr& remainder) {
 // Все леммы действуют только при положительном делителе. Они следуют
 // из единственности пары (частное, остаток) при 0 <= остаток < делителя.
 void add_local_facts(z3::expr_vector& facts, const Terms& terms) {
+    std::unordered_map<unsigned, z3::expr> first_quotient;
     for (const auto& expr : terms.ordered) {
         if (!is_div_or_mod(expr)) continue;
         const auto a = expr.arg(0), b = expr.arg(1);
@@ -152,6 +156,16 @@ void add_local_facts(z3::expr_vector& facts, const Terms& terms) {
         if (operation(expr, Z3_OP_IDIV)) {
             facts.push_back(z3::implies(positive, a == b * expr + r));
             facts.push_back(z3::implies(positive && a > 0 && r == 0, expr > 0));
+            // При точном делении a и c на общий b сохраняется отношение:
+            // (a div b) * c = a * (c div b). Достаточно одной пары
+            // с первым частным на каждый новый терм с тем же делителем.
+            const auto [first, inserted] = first_quotient.emplace(b.id(), expr);
+            if (!inserted) {
+                const auto& other = first->second;
+                const auto c = other.arg(0);
+                facts.push_back(z3::implies(positive && r == 0 && divides(c, b),
+                                            expr * c == a * other));
+            }
             add_sign_lemma(facts, a, b);
         } else {
             facts.push_back(z3::implies(positive && (a == 0 || a == b), r == 0));
